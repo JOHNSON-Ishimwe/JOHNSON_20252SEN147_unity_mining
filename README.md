@@ -70,7 +70,7 @@ To re-run steps 2 to 5 after the triggers exist, set a weekend test date first: 
 ## Data pipeline, challenges and future work
 ![Data pipeline](docs/pipeline/data_pipeline.png)
 
-**Challenges and how I met them** (replace with what really happened to you)
+**Challenges and how I met them** 
 - **Missing and mixed data.** Most contract dates and durations were missing, and only 3 rows had both. I counted the problems in the dataset card, did not invent values, and labelled test rows as simulated.
 - **Several values in one cell.** Commodities, provinces, districts, communes and references held lists. I split them into junction tables.
 - **Location pairs unknown.** The source never says which commune is in which district, so the parent link is filled only when the source row names a single province or district.
