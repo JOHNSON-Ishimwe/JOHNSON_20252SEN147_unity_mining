@@ -1,0 +1,134 @@
+SQL> 
+SQL> CREATE TABLE province (
+  2    province_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_province_province_id NOT NULL,
+  3    province_name VARCHAR2(50) CONSTRAINT nn_province_province_name NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE district (
+  2    district_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_district_district_id NOT NULL,
+  3    district_name VARCHAR2(50) CONSTRAINT nn_district_district_name NOT NULL,
+  4    province_id NUMBER(10)
+  5  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE commune (
+  2    commune_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_commune_commune_id NOT NULL,
+  3    commune_name VARCHAR2(60) CONSTRAINT nn_commune_commune_name NOT NULL,
+  4    district_id NUMBER(10)
+  5  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE country (
+  2    country_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_country_country_id NOT NULL,
+  3    country_name VARCHAR2(50) CONSTRAINT nn_country_country_name NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE company (
+  2    company_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_company_company_id NOT NULL,
+  3    company_name VARCHAR2(150) CONSTRAINT nn_company_company_name NOT NULL,
+  4    country_id NUMBER(10),
+  5    website VARCHAR2(200)
+  6  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE commodity (
+  2    commodity_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_commodity_commodity_id NOT NULL,
+  3    commodity_name VARCHAR2(50) CONSTRAINT nn_commodity_commodity_name NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE data_class (
+  2    data_class_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_data_class_data_class_id NOT NULL,
+  3    class_name VARCHAR2(50) CONSTRAINT nn_data_class_class_name NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE source_document (
+  2    source_id NUMBER(10) GENERATED ALWAYS AS IDENTITY CONSTRAINT nn_source_document_source_id NOT NULL,
+  3    file_name VARCHAR2(200) CONSTRAINT nn_source_document_file_name NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE concession (
+  2    concession_id NUMBER(10) CONSTRAINT nn_concession_concession_id NOT NULL,
+  3    concession_name VARCHAR2(150),
+  4    company_id NUMBER(10),
+  5    data_class_id NUMBER(10) CONSTRAINT nn_concession_data_class_id NOT NULL,
+  6    contract_date DATE,
+  7    duration_years NUMBER(6,2),
+  8    size_hectares NUMBER(12,2),
+  9    investment_intent VARCHAR2(50),
+ 10    mining_status VARCHAR2(300),
+ 11    implementation_status VARCHAR2(150),
+ 12    eia_date DATE,
+ 13    eia_status VARCHAR2(50),
+ 14    area_name VARCHAR2(100),
+ 15    issuing_ministry VARCHAR2(100),
+ 16    capital_invested NUMBER(15,0),
+ 17    last_updated DATE,
+ 18    registry_status VARCHAR2(20) DEFAULT 'DRAFT' CONSTRAINT nn_concession_registry_status NOT NULL,
+ 19    data_origin VARCHAR2(10) DEFAULT 'REAL' CONSTRAINT nn_concession_data_origin NOT NULL
+ 20  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE concession_commodity (
+  2    concession_id NUMBER(10) CONSTRAINT nn_concession_commodity_concession_id NOT NULL,
+  3    commodity_id NUMBER(10) CONSTRAINT nn_concession_commodity_commodity_id NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE concession_province (
+  2    concession_id NUMBER(10) CONSTRAINT nn_concession_province_concession_id NOT NULL,
+  3    province_id NUMBER(10) CONSTRAINT nn_concession_province_province_id NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE concession_district (
+  2    concession_id NUMBER(10) CONSTRAINT nn_concession_district_concession_id NOT NULL,
+  3    district_id NUMBER(10) CONSTRAINT nn_concession_district_district_id NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE concession_commune (
+  2    concession_id NUMBER(10) CONSTRAINT nn_concession_commune_concession_id NOT NULL,
+  3    commune_id NUMBER(10) CONSTRAINT nn_concession_commune_commune_id NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE concession_source (
+  2    concession_id NUMBER(10) CONSTRAINT nn_concession_source_concession_id NOT NULL,
+  3    source_id NUMBER(10) CONSTRAINT nn_concession_source_source_id NOT NULL
+  4  ) TABLESPACE &proj._data;
+
+Table created.
+
+SQL> 
+SQL> SPOOL OFF

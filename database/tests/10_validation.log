@@ -1,0 +1,106 @@
+SQL> 
+SQL> -- 1. Row counts: staging against the tables. A difference must be explained.
+SQL> SELECT 'stg_mining' AS table_name, COUNT(*) AS row_count FROM stg_mining
+  2  UNION ALL SELECT 'concession', COUNT(*) FROM concession
+  3  UNION ALL SELECT 'company', COUNT(*) FROM company
+  4  UNION ALL SELECT 'country', COUNT(*) FROM country
+  5  UNION ALL SELECT 'province', COUNT(*) FROM province
+  6  UNION ALL SELECT 'district', COUNT(*) FROM district
+  7  UNION ALL SELECT 'commune', COUNT(*) FROM commune
+  8  UNION ALL SELECT 'commodity', COUNT(*) FROM commodity
+  9  UNION ALL SELECT 'source_document', COUNT(*) FROM source_document
+ 10  UNION ALL SELECT 'concession_commodity', COUNT(*) FROM concession_commodity
+ 11  UNION ALL SELECT 'concession_province', COUNT(*) FROM concession_province
+ 12  UNION ALL SELECT 'concession_district', COUNT(*) FROM concession_district
+ 13  UNION ALL SELECT 'concession_commune', COUNT(*) FROM concession_commune
+ 14  UNION ALL SELECT 'concession_source', COUNT(*) FROM concession_source;
+
+TABLE_NAME            ROW_COUNT                                                                                                                                                                         
+-------------------- ----------                                                                                                                                                                         
+stg_mining                  306                                                                                                                                                                         
+concession                  306                                                                                                                                                                         
+company                     236                                                                                                                                                                         
+country                      21                                                                                                                                                                         
+province                     23                                                                                                                                                                         
+district                     91                                                                                                                                                                         
+commune                     132                                                                                                                                                                         
+commodity                    29                                                                                                                                                                         
+source_document             211                                                                                                                                                                         
+concession_commodity        252                                                                                                                                                                         
+concession_province         334                                                                                                                                                                         
+concession_district         341                                                                                                                                                                         
+concession_commune          210                                                                                                                                                                         
+concession_source           623                                                                                                                                                                         
+
+14 rows selected.
+
+SQL> 
+SQL> -- Which staging rows did not reach CONCESSION? (expected: the duplicate removed in script 06 is not here, so this should be 0)
+SQL> SELECT COUNT(*) AS staging_rows_not_loaded
+  2    FROM stg_mining s WHERE TO_NUMBER(s.map_id) NOT IN (SELECT concession_id FROM concession);
+
+STAGING_ROWS_NOT_LOADED                                                                                                                                                                                 
+-----------------------                                                                                                                                                                                 
+                      0                                                                                                                                                                                 
+
+SQL> 
+SQL> -- 2. Orphans: child rows with no parent. Every result must be 0.
+SQL> SELECT 'concession without data class' AS check_name, COUNT(*) AS orphans
+  2    FROM concession c WHERE NOT EXISTS (SELECT 1 FROM data_class d WHERE d.data_class_id = c.data_class_id)
+  3  UNION ALL SELECT 'concession with missing company', COUNT(*)
+  4    FROM concession c WHERE c.company_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM company x WHERE x.company_id = c.company_id)
+  5  UNION ALL SELECT 'concession_commodity without concession', COUNT(*)
+  6    FROM concession_commodity j WHERE NOT EXISTS (SELECT 1 FROM concession c WHERE c.concession_id = j.concession_id)
+  7  UNION ALL SELECT 'concession_commodity without commodity', COUNT(*)
+  8    FROM concession_commodity j WHERE NOT EXISTS (SELECT 1 FROM commodity m WHERE m.commodity_id = j.commodity_id)
+  9  UNION ALL SELECT 'concession_province without province', COUNT(*)
+ 10    FROM concession_province j WHERE NOT EXISTS (SELECT 1 FROM province p WHERE p.province_id = j.province_id)
+ 11  UNION ALL SELECT 'district with missing province', COUNT(*)
+ 12    FROM district d WHERE d.province_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM province p WHERE p.province_id = d.province_id);
+
+CHECK_NAME                                 ORPHANS                                                                                                                                                      
+--------------------------------------- ----------                                                                                                                                                      
+concession without data class                    0                                                                                                                                                      
+concession with missing company                  0                                                                                                                                                      
+concession_commodity without concession          0                                                                                                                                                      
+concession_commodity without commodity           0                                                                                                                                                      
+concession_province without province             0                                                                                                                                                      
+district with missing province                   0                                                                                                                                                      
+
+6 rows selected.
+
+SQL> 
+SQL> -- 3. Every constraint must be ENABLED and VALIDATED.
+SQL> SELECT status, validated, COUNT(*) AS constraint_count FROM user_constraints GROUP BY status, validated;
+
+STATUS   VALIDATED     CONSTRAINT_COUNT                                                                                                                                                                 
+-------- ------------- ----------------                                                                                                                                                                 
+ENABLED  VALIDATED                   73                                                                                                                                                                 
+ENABLED  NOT VALIDATED                1                                                                                                                                                                 
+
+SQL> SELECT constraint_name, table_name, status, validated FROM user_constraints
+  2   WHERE status <> 'ENABLED' OR validated <> 'VALIDATED';
+
+CONSTRAINT_NAME                                                                                                                                                                                         
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TABLE_NAME                                                                                                                       STATUS   VALIDATED                                                     
+-------------------------------------------------------------------------------------------------------------------------------- -------- -------------                                                 
+SYS_C008293                                                                                                                                                                                             
+VW_EIA_PENDING                                                                                                                   ENABLED  NOT VALIDATED                                                 
+                                                                                                                                                                                                        
+
+SQL> 
+SQL> -- 4. Concessions with no company, no commodity and no location (a data quality picture to explain in your report).
+SQL> SELECT COUNT(*) AS without_company FROM concession WHERE company_id IS NULL;
+
+WITHOUT_COMPANY                                                                                                                                                                                         
+---------------                                                                                                                                                                                         
+             19                                                                                                                                                                                         
+
+SQL> SELECT COUNT(*) AS without_commodity FROM concession c WHERE NOT EXISTS (SELECT 1 FROM concession_commodity j WHERE j.concession_id = c.concession_id);
+
+WITHOUT_COMMODITY                                                                                                                                                                                       
+-----------------                                                                                                                                                                                       
+               92                                                                                                                                                                                       
+
+SQL> SPOOL OFF

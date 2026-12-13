@@ -1,0 +1,204 @@
+SQL> COLUMN user_name FORMAT A14
+SQL> COLUMN reason FORMAT A60
+SQL> 
+SQL> PROMPT ===== Test 1: weekday - INSERT, UPDATE and DELETE must be denied =====
+===== Test 1: weekday - INSERT, UPDATE and DELETE must be denied =====
+SQL> EXEC rule_pkg.set_test_date(DATE '2026-12-14');
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT day_status AS status_today FROM dual;
+
+STATUS_TODAY                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+WEEKDAY
+
+SQL> INSERT INTO company (company_name) VALUES ('P6 TEST CO');
+
+Error starting at line : 37 in command -
+INSERT INTO company (company_name) VALUES ('P6 TEST CO')
+Error report -
+ORA-20100: Changes are not allowed on weekdays (Monday to Friday). Please try again on Saturday or Sunday.
+ORA-06512: at "JOHNSON_ADMIN.ENFORCE_DAY_RULE", line 11
+ORA-06512: at "JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE", line 2
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE'
+
+SQL> UPDATE company SET website = 'x' WHERE company_id = (SELECT MIN(company_id) FROM company);
+
+Error starting at line : 38 in command -
+UPDATE company SET website = 'x' WHERE company_id = (SELECT MIN(company_id) FROM company)
+Error report -
+ORA-20100: Changes are not allowed on weekdays (Monday to Friday). Please try again on Saturday or Sunday.
+ORA-06512: at "JOHNSON_ADMIN.ENFORCE_DAY_RULE", line 11
+ORA-06512: at "JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE", line 2
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE'
+
+SQL> DELETE FROM company WHERE company_id = (SELECT MIN(company_id) FROM company);
+
+Error starting at line : 39 in command -
+DELETE FROM company WHERE company_id = (SELECT MIN(company_id) FROM company)
+Error report -
+ORA-20100: Changes are not allowed on weekdays (Monday to Friday). Please try again on Saturday or Sunday.
+ORA-06512: at "JOHNSON_ADMIN.ENFORCE_DAY_RULE", line 11
+ORA-06512: at "JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE", line 2
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE'
+
+SQL> UPDATE concession SET area_name = area_name WHERE concession_id = (SELECT MIN(concession_id) FROM concession);
+
+Error starting at line : 40 in command -
+UPDATE concession SET area_name = area_name WHERE concession_id = (SELECT MIN(concession_id) FROM concession)
+Error report -
+ORA-20100: Changes are not allowed on weekdays (Monday to Friday). Please try again on Saturday or Sunday.
+ORA-06512: at "JOHNSON_ADMIN.TRG_CONCESSION_COMPOUND", line 16
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_CONCESSION_COMPOUND'
+
+SQL> 
+SQL> PROMPT ===== Test 2: weekend - INSERT must be allowed =====
+===== Test 2: weekend - INSERT must be allowed =====
+SQL> EXEC rule_pkg.set_test_date(DATE '2026-12-19');
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT day_status AS status_today FROM dual;
+
+STATUS_TODAY                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+OPEN
+
+SQL> INSERT INTO company (company_name) VALUES ('P6 TEST CO');
+
+1 row inserted.
+
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> 
+SQL> PROMPT ===== Test 3: holiday (Boxing Day, a Saturday) - INSERT must be denied =====
+===== Test 3: holiday (Boxing Day, a Saturday) - INSERT must be denied =====
+SQL> EXEC rule_pkg.set_test_date(DATE '2026-12-26');
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT day_status AS status_today FROM dual;
+
+STATUS_TODAY                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+HOLIDAY
+
+SQL> INSERT INTO company (company_name) VALUES ('P6 TEST CO');
+
+Error starting at line : 51 in command -
+INSERT INTO company (company_name) VALUES ('P6 TEST CO')
+Error report -
+ORA-20100: Changes are not allowed on public holidays.
+ORA-06512: at "JOHNSON_ADMIN.ENFORCE_DAY_RULE", line 11
+ORA-06512: at "JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE", line 2
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_COMPANY_DAY_RULE'
+
+SQL> 
+SQL> PROMPT ===== Test 4: EIA rule on a weekend - ACTIVE without a complete EIA must be denied =====
+===== Test 4: EIA rule on a weekend - ACTIVE without a complete EIA must be denied =====
+SQL> EXEC rule_pkg.set_test_date(DATE '2026-12-19');
+
+PL/SQL procedure successfully completed.
+
+SQL> UPDATE concession SET registry_status = 'ACTIVE'
+  2   WHERE concession_id = (SELECT MIN(concession_id) FROM concession WHERE eia_status IS NULL);
+
+Error starting at line : 55 in command -
+UPDATE concession SET registry_status = 'ACTIVE'
+ WHERE concession_id = (SELECT MIN(concession_id) FROM concession WHERE eia_status IS NULL)
+Error report -
+ORA-20010: Concession 1 cannot be ACTIVE: the EIA is not complete.
+ORA-06512: at "JOHNSON_ADMIN.TRG_CONCESSION_COMPOUND", line 34
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_CONCESSION_COMPOUND'
+
+SQL> UPDATE concession SET registry_status = 'ACTIVE'
+  2   WHERE concession_id = (SELECT MIN(concession_id) FROM concession WHERE UPPER(eia_status) = 'COMPLETE');
+
+1 row updated.
+
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> 
+SQL> PROMPT ===== Test 5: every attempt, allowed or denied, with the user name =====
+===== Test 5: every attempt, allowed or denied, with the user name =====
+SQL> SELECT audit_id, user_name, action_time, table_name, operation, result, reason, rows_affected
+  2    FROM audit_log ORDER BY audit_id;
+
+  AUDIT_ID USER_NAME      ACTION_TIME                     TABLE_NAME                     OPERATION  RESULT     REASON                                                       ROWS_AFFECTED
+---------- -------------- ------------------------------- ------------------------------ ---------- ---------- ------------------------------------------------------------ -------------
+         1 JOHNSON_ADMIN  12-DEC-26 04.25.51.205000000 PM COMPANY                        INSERT     ALLOWED                                                                              
+         2 JOHNSON_ADMIN  12-DEC-26 04.25.51.387000000 PM COMPANY                        INSERT     DENIED     Blocked day: WEEKDAY                                                      
+         3 JOHNSON_ADMIN  12-DEC-26 04.27.36.113000000 PM COMPANY                        INSERT     DENIED     Blocked day: WEEKDAY                                                      
+         4 JOHNSON_ADMIN  12-DEC-26 04.27.36.143000000 PM COMPANY                        UPDATE     DENIED     Blocked day: WEEKDAY                                                      
+         5 JOHNSON_ADMIN  12-DEC-26 04.27.36.159000000 PM COMPANY                        DELETE     DENIED     Blocked day: WEEKDAY                                                      
+         6 JOHNSON_ADMIN  12-DEC-26 04.27.36.192000000 PM CONCESSION                     UPDATE     DENIED     Blocked day: WEEKDAY                                                      
+         7 JOHNSON_ADMIN  12-DEC-26 04.27.36.249000000 PM COMPANY                        INSERT     ALLOWED                                                                              
+         8 JOHNSON_ADMIN  12-DEC-26 04.27.36.330000000 PM COMPANY                        INSERT     DENIED     Blocked day: HOLIDAY                                                      
+         9 JOHNSON_ADMIN  12-DEC-26 04.27.36.384000000 PM CONCESSION                     UPDATE     DENIED     Concession 1 cannot be ACTIVE: EIA not complete                          1
+        10 JOHNSON_ADMIN  12-DEC-26 04.27.36.407000000 PM CONCESSION                     UPDATE     ALLOWED                                                                             1
+
+10 rows selected. 
+
+SQL> 
+SQL> PROMPT ===== Test 6: the audit log cannot be changed =====
+===== Test 6: the audit log cannot be changed =====
+SQL> DELETE FROM audit_log;
+
+Error starting at line : 66 in command -
+DELETE FROM audit_log
+Error report -
+ORA-20101: The audit log cannot be changed or deleted.
+ORA-06512: at "JOHNSON_ADMIN.TRG_AUDIT_LOG_PROTECT", line 2
+ORA-04088: error during execution of trigger 'JOHNSON_ADMIN.TRG_AUDIT_LOG_PROTECT'
+
+SQL> 
+SQL> EXEC rule_pkg.clear_test_date;
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> PROMPT ===== Test 7: users without privileges are blocked =====
+===== Test 7: users without privileges are blocked =====
+SQL> ACCEPT viewerpw CHAR PROMPT 'Password for viewer_user: ' HIDE
+SQL> CONNECT viewer_user/&viewerpw@localhost:1521/&pdb
+Connected.
+SQL> INSERT INTO &fname._admin.company (company_name) VALUES ('X');
+
+Error starting at line : 73 in command -
+INSERT INTO johnson_admin.company (company_name) VALUES ('X')
+Error at Command Line : 73 Column : 27
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+SQL> SELECT COUNT(*) AS views_visible FROM &fname._admin.vw_province_summary;
+
+VIEWS_VISIBLE
+-------------
+           23
+
+SQL> ACCEPT officerpw CHAR PROMPT 'Password for officer_user: ' HIDE
+SQL> CONNECT officer_user/&officerpw@localhost:1521/&pdb
+Connected.
+SQL> INSERT INTO &fname._admin.company (company_name) VALUES ('X');
+
+Error starting at line : 77 in command -
+INSERT INTO johnson_admin.company (company_name) VALUES ('X')
+Error at Command Line : 77 Column : 27
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+SQL> CONNECT &fname._admin/&dbpw@localhost:1521/&pdb
+Connected.
+SQL> 
+SQL> PROMPT ===== Test 8: SQL injection - see 07_sql_injection.sql for the test and its output =====
+===== Test 8: SQL injection - see 07_sql_injection.sql for the test and its output =====
+SQL> SPOOL OFF

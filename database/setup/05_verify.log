@@ -1,0 +1,75 @@
+SQL> ALTER SESSION SET CONTAINER = &pdb;
+old   1: ALTER SESSION SET CONTAINER = &pdb
+new   1: ALTER SESSION SET CONTAINER = b_20252SEN147_johnson_con_db
+
+Session altered.
+
+SQL> 
+SQL> -- Task 5: EM Express HTTPS port for this PDB, then open https://localhost:&emport/em
+SQL> -- If the page does not open on your version, use SQL Developer's DBA panel instead.
+SQL> EXEC DBMS_XDB_CONFIG.SETHTTPSPORT(&emport);
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT DBMS_XDB_CONFIG.GETHTTPSPORT FROM dual;
+
+GETHTTPSPORT                                                                                                                                                                                            
+------------                                                                                                                                                                                            
+        5547                                                                                                                                                                                            
+
+SQL> 
+SQL> -- Task 6, check 1: the PDB exists and is open.
+SQL> SELECT name, open_mode FROM v$pdbs;
+
+NAME                                                                                                                             OPEN_MODE                                                              
+-------------------------------------------------------------------------------------------------------------------------------- ----------                                                             
+B_20252SEN147_JOHNSON_CON_DB                                                                                                     READ WRITE                                                             
+
+SQL> 
+SQL> -- Check 2: the admin user's default and temporary tablespaces.
+SQL> SELECT username, default_tablespace, temporary_tablespace
+  2    FROM dba_users WHERE username = UPPER('&fname._admin');
+old   2:   FROM dba_users WHERE username = UPPER('&fname._admin')
+new   2:   FROM dba_users WHERE username = UPPER('johnson_admin')
+
+USERNAME             DEFAULT_TABLESPACE   TEMPORARY_TABLESPACE                                                                                                                                          
+-------------------- -------------------- --------------------                                                                                                                                          
+JOHNSON_ADMIN        CON_DATA             CON_TEMP                                                                                                                                                      
+
+SQL> 
+SQL> -- Check 3: each tablespace with size, autoextend and maximum size.
+SQL> SELECT tablespace_name, file_name, bytes/1024/1024 AS size_mb,
+  2  	    autoextensible, maxbytes/1024/1024 AS max_mb
+  3    FROM dba_data_files
+  4   WHERE tablespace_name LIKE UPPER('&proj.%')
+  5  UNION ALL
+  6  SELECT tablespace_name, file_name, bytes/1024/1024,
+  7  	    autoextensible, maxbytes/1024/1024
+  8    FROM dba_temp_files
+  9   WHERE tablespace_name LIKE UPPER('&proj.%');
+old   4:  WHERE tablespace_name LIKE UPPER('&proj.%')
+new   4:  WHERE tablespace_name LIKE UPPER('con%')
+old   9:  WHERE tablespace_name LIKE UPPER('&proj.%')
+new   9:  WHERE tablespace_name LIKE UPPER('con%')
+
+TABLESPACE_NAME      FILE_NAME                                                                 SIZE_MB AUT     MAX_MB                                                                                   
+-------------------- ---------------------------------------------------------------------- ---------- --- ----------                                                                                   
+CON_DATA             C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\CON_DATA        100 YES       1024                                                                                   
+                     01.DBF                                                                                                                                                                             
+                                                                                                                                                                                                        
+CON_IDX              C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\CON_IDX0         50 YES        500                                                                                   
+                     1.DBF                                                                                                                                                                              
+                                                                                                                                                                                                        
+CON_TEMP             C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\CON_TEMP         50 YES        500                                                                                   
+                     01.DBF                                                                                                                                                                             
+                                                                                                                                                                                                        
+
+SQL> 
+SQL> -- Check 4: the archive log mode.
+SQL> SELECT log_mode FROM v$database;
+
+LOG_MODE                                                                                                                                                                                                
+------------                                                                                                                                                                                            
+ARCHIVELOG                                                                                                                                                                                              
+
+SQL> SPOOL OFF

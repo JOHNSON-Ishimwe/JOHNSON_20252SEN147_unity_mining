@@ -1,0 +1,779 @@
+SQL> 
+SQL> -- PRIMARY KEYS (index stored in the index tablespace)
+SQL> ALTER TABLE province ADD CONSTRAINT pk_province PRIMARY KEY (province_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE district ADD CONSTRAINT pk_district PRIMARY KEY (district_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE commune ADD CONSTRAINT pk_commune PRIMARY KEY (commune_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE country ADD CONSTRAINT pk_country PRIMARY KEY (country_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE company ADD CONSTRAINT pk_company PRIMARY KEY (company_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE commodity ADD CONSTRAINT pk_commodity PRIMARY KEY (commodity_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE data_class ADD CONSTRAINT pk_data_class PRIMARY KEY (data_class_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE source_document ADD CONSTRAINT pk_source_document PRIMARY KEY (source_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT pk_concession PRIMARY KEY (concession_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE concession_commodity ADD CONSTRAINT pk_concession_commodity PRIMARY KEY (concession_id, commodity_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE concession_province ADD CONSTRAINT pk_concession_province PRIMARY KEY (concession_id, province_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE concession_district ADD CONSTRAINT pk_concession_district PRIMARY KEY (concession_id, district_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE concession_commune ADD CONSTRAINT pk_concession_commune PRIMARY KEY (concession_id, commune_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE concession_source ADD CONSTRAINT pk_concession_source PRIMARY KEY (concession_id, source_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> 
+SQL> -- UNIQUE
+SQL> ALTER TABLE province ADD CONSTRAINT uq_province_province_name UNIQUE (province_name) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE country ADD CONSTRAINT uq_country_country_name UNIQUE (country_name) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE company ADD CONSTRAINT uq_company_company_name UNIQUE (company_name) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE commodity ADD CONSTRAINT uq_commodity_commodity_name UNIQUE (commodity_name) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE data_class ADD CONSTRAINT uq_data_class_class_name UNIQUE (class_name) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE source_document ADD CONSTRAINT uq_source_document_file_name UNIQUE (file_name) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE district ADD CONSTRAINT uq_district_name_province UNIQUE (district_name, province_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> ALTER TABLE commune ADD CONSTRAINT uq_commune_name_district UNIQUE (commune_name, district_id) USING INDEX TABLESPACE &proj._idx;
+
+Table altered.
+
+SQL> 
+SQL> -- FOREIGN KEYS with the delete rule chosen for each
+SQL> ALTER TABLE district ADD CONSTRAINT fk_district_province FOREIGN KEY (province_id) REFERENCES province (province_id) ON DELETE SET NULL;
+
+Table altered.
+
+SQL> ALTER TABLE commune ADD CONSTRAINT fk_commune_district FOREIGN KEY (district_id) REFERENCES district (district_id) ON DELETE SET NULL;
+
+Table altered.
+
+SQL> ALTER TABLE company ADD CONSTRAINT fk_company_country FOREIGN KEY (country_id) REFERENCES country (country_id) ON DELETE SET NULL;
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT fk_concession_company FOREIGN KEY (company_id) REFERENCES company (company_id);
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT fk_concession_data_class FOREIGN KEY (data_class_id) REFERENCES data_class (data_class_id);
+
+Table altered.
+
+SQL> ALTER TABLE concession_commodity ADD CONSTRAINT fk_concession_commodity_concession FOREIGN KEY (concession_id) REFERENCES concession (concession_id) ON DELETE CASCADE;
+
+Table altered.
+
+SQL> ALTER TABLE concession_commodity ADD CONSTRAINT fk_concession_commodity_commodity FOREIGN KEY (commodity_id) REFERENCES commodity (commodity_id);
+
+Table altered.
+
+SQL> ALTER TABLE concession_province ADD CONSTRAINT fk_concession_province_concession FOREIGN KEY (concession_id) REFERENCES concession (concession_id) ON DELETE CASCADE;
+
+Table altered.
+
+SQL> ALTER TABLE concession_province ADD CONSTRAINT fk_concession_province_province FOREIGN KEY (province_id) REFERENCES province (province_id);
+
+Table altered.
+
+SQL> ALTER TABLE concession_district ADD CONSTRAINT fk_concession_district_concession FOREIGN KEY (concession_id) REFERENCES concession (concession_id) ON DELETE CASCADE;
+
+Table altered.
+
+SQL> ALTER TABLE concession_district ADD CONSTRAINT fk_concession_district_district FOREIGN KEY (district_id) REFERENCES district (district_id);
+
+Table altered.
+
+SQL> ALTER TABLE concession_commune ADD CONSTRAINT fk_concession_commune_concession FOREIGN KEY (concession_id) REFERENCES concession (concession_id) ON DELETE CASCADE;
+
+Table altered.
+
+SQL> ALTER TABLE concession_commune ADD CONSTRAINT fk_concession_commune_commune FOREIGN KEY (commune_id) REFERENCES commune (commune_id);
+
+Table altered.
+
+SQL> ALTER TABLE concession_source ADD CONSTRAINT fk_concession_source_concession FOREIGN KEY (concession_id) REFERENCES concession (concession_id) ON DELETE CASCADE;
+
+Table altered.
+
+SQL> ALTER TABLE concession_source ADD CONSTRAINT fk_concession_source_source_document FOREIGN KEY (source_id) REFERENCES source_document (source_id);
+
+Table altered.
+
+SQL> 
+SQL> -- CHECK constraints that protect the data
+SQL> ALTER TABLE concession ADD CONSTRAINT ck_concession_size_hectares CHECK (size_hectares IS NULL OR size_hectares >= 0);
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT ck_concession_duration_years CHECK (duration_years IS NULL OR duration_years > 0);
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT ck_concession_capital_invested CHECK (capital_invested IS NULL OR capital_invested >= 0);
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT ck_concession_contract_date CHECK (contract_date IS NULL OR contract_date >= DATE '1990-01-01');
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT ck_concession_registry_status CHECK (registry_status IN ('DRAFT','ACTIVE','ON_HOLD','ARCHIVED'));
+
+Table altered.
+
+SQL> ALTER TABLE concession ADD CONSTRAINT ck_concession_data_origin CHECK (data_origin IN ('REAL','SIMULATED'));
+
+Table altered.
+
+SQL> 
+SQL> -- Proof: every constraint ENABLED and VALIDATED, and none with a system name
+SQL> COLUMN constraint_name FORMAT A45
+SQL> SELECT constraint_name, constraint_type, table_name, status, validated
+  2    FROM user_constraints ORDER BY table_name, constraint_type;
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+NN_COMMODITY_COMMODITY_NAME                   C                                 
+COMMODITY                                                                       
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_COMMODITY_COMMODITY_ID                     C                                 
+COMMODITY                                                                       
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+PK_COMMODITY                                  P                                 
+COMMODITY                                                                       
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_COMMODITY_COMMODITY_NAME                   U                                 
+COMMODITY                                                                       
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_COMMUNE_COMMUNE_ID                         C                                 
+COMMUNE                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_COMMUNE_COMMUNE_NAME                       C                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+COMMUNE                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_COMMUNE                                    P                                 
+COMMUNE                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+FK_COMMUNE_DISTRICT                           R                                 
+COMMUNE                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_COMMUNE_NAME_DISTRICT                      U                                 
+COMMUNE                                                                         
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+NN_COMPANY_COMPANY_ID                         C                                 
+COMPANY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_COMPANY_COMPANY_NAME                       C                                 
+COMPANY                                                                         
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_COMPANY                                    P                                 
+COMPANY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_COMPANY_COUNTRY                            R                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+COMPANY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_COMPANY_COMPANY_NAME                       U                                 
+COMPANY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+CK_CONCESSION_CONTRACT_DATE                   C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+CK_CONCESSION_REGISTRY_STATUS                 C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+CK_CONCESSION_DATA_ORIGIN                     C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_CONCESSION_ID                   C                                 
+CONCESSION                                                                      
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+CK_CONCESSION_CAPITAL_INVESTED                C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_DATA_CLASS_ID                   C                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_REGISTRY_STATUS                 C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+NN_CONCESSION_DATA_ORIGIN                     C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+CK_CONCESSION_SIZE_HECTARES                   C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+CK_CONCESSION_DURATION_YEARS                  C                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_CONCESSION                                 P                                 
+CONCESSION                                                                      
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_COMPANY                         R                                 
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_DATA_CLASS                      R                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+CONCESSION                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_COMMODITY_CONCESSION_ID         C                                 
+CONCESSION_COMMODITY                                                            
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+NN_CONCESSION_COMMODITY_COMMODITY_ID          C                                 
+CONCESSION_COMMODITY                                                            
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_CONCESSION_COMMODITY                       P                                 
+CONCESSION_COMMODITY                                                            
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+FK_CONCESSION_COMMODITY_CONCESSION            R                                 
+CONCESSION_COMMODITY                                                            
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_COMMODITY_COMMODITY             R                                 
+CONCESSION_COMMODITY                                                            
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_COMMUNE_COMMUNE_ID              C                                 
+CONCESSION_COMMUNE                                                              
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_COMMUNE_CONCESSION_ID           C                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+CONCESSION_COMMUNE                                                              
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_CONCESSION_COMMUNE                         P                                 
+CONCESSION_COMMUNE                                                              
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+FK_CONCESSION_COMMUNE_CONCESSION              R                                 
+CONCESSION_COMMUNE                                                              
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_COMMUNE_COMMUNE                 R                                 
+CONCESSION_COMMUNE                                                              
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+NN_CONCESSION_DISTRICT_CONCESSION_ID          C                                 
+CONCESSION_DISTRICT                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_DISTRICT_DISTRICT_ID            C                                 
+CONCESSION_DISTRICT                                                             
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_CONCESSION_DISTRICT                        P                                 
+CONCESSION_DISTRICT                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_DISTRICT_CONCESSION             R                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+CONCESSION_DISTRICT                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_DISTRICT_DISTRICT               R                                 
+CONCESSION_DISTRICT                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+NN_CONCESSION_PROVINCE_CONCESSION_ID          C                                 
+CONCESSION_PROVINCE                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_PROVINCE_PROVINCE_ID            C                                 
+CONCESSION_PROVINCE                                                             
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+PK_CONCESSION_PROVINCE                        P                                 
+CONCESSION_PROVINCE                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_PROVINCE_CONCESSION             R                                 
+CONCESSION_PROVINCE                                                             
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_PROVINCE_PROVINCE               R                                 
+CONCESSION_PROVINCE                                                             
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_SOURCE_CONCESSION_ID            C                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+CONCESSION_SOURCE                                                               
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_CONCESSION_SOURCE_SOURCE_ID                C                                 
+CONCESSION_SOURCE                                                               
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+PK_CONCESSION_SOURCE                          P                                 
+CONCESSION_SOURCE                                                               
+ENABLED  VALIDATED                                                              
+                                                                                
+FK_CONCESSION_SOURCE_CONCESSION               R                                 
+CONCESSION_SOURCE                                                               
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+FK_CONCESSION_SOURCE_SOURCE_DOCUMENT          R                                 
+CONCESSION_SOURCE                                                               
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_COUNTRY_COUNTRY_ID                         C                                 
+COUNTRY                                                                         
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_COUNTRY_COUNTRY_NAME                       C                                 
+COUNTRY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_COUNTRY                                    P                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+COUNTRY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_COUNTRY_COUNTRY_NAME                       U                                 
+COUNTRY                                                                         
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+NN_DATA_CLASS_DATA_CLASS_ID                   C                                 
+DATA_CLASS                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_DATA_CLASS_CLASS_NAME                      C                                 
+DATA_CLASS                                                                      
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+PK_DATA_CLASS                                 P                                 
+DATA_CLASS                                                                      
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_DATA_CLASS_CLASS_NAME                      U                                 
+DATA_CLASS                                                                      
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_DISTRICT_DISTRICT_ID                       C                                 
+DISTRICT                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_DISTRICT_DISTRICT_NAME                     C                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+DISTRICT                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_DISTRICT                                   P                                 
+DISTRICT                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+FK_DISTRICT_PROVINCE                          R                                 
+DISTRICT                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_DISTRICT_NAME_PROVINCE                     U                                 
+DISTRICT                                                                        
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+NN_PROVINCE_PROVINCE_ID                       C                                 
+PROVINCE                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_PROVINCE_PROVINCE_NAME                     C                                 
+PROVINCE                                                                        
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_PROVINCE                                   P                                 
+PROVINCE                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+UQ_PROVINCE_PROVINCE_NAME                     U                                 
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+PROVINCE                                                                        
+ENABLED  VALIDATED                                                              
+                                                                                
+NN_SOURCE_DOCUMENT_SOURCE_ID                  C                                 
+SOURCE_DOCUMENT                                                                 
+ENABLED  VALIDATED                                                              
+                                                                                
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+NN_SOURCE_DOCUMENT_FILE_NAME                  C                                 
+SOURCE_DOCUMENT                                                                 
+ENABLED  VALIDATED                                                              
+                                                                                
+PK_SOURCE_DOCUMENT                            P                                 
+SOURCE_DOCUMENT                                                                 
+ENABLED  VALIDATED                                                              
+
+CONSTRAINT_NAME                               C                                 
+--------------------------------------------- -                                 
+TABLE_NAME                                                                      
+--------------------------------------------------------------------------------
+STATUS   VALIDATED                                                              
+-------- -------------                                                          
+                                                                                
+UQ_SOURCE_DOCUMENT_FILE_NAME                  U                                 
+SOURCE_DOCUMENT                                                                 
+ENABLED  VALIDATED                                                              
+                                                                                
+
+73 rows selected.
+
+SQL> SELECT constraint_name FROM user_constraints WHERE constraint_name LIKE 'SYS\_C%' ESCAPE '\';
+
+no rows selected
+
+SQL> SPOOL OFF

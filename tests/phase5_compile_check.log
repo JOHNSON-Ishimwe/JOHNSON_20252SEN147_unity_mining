@@ -1,0 +1,15 @@
+SQL> SELECT object_name, object_type, status FROM user_objects
+  2   WHERE object_name IN ('EIA_COMPLETE', 'COMPLETENESS_SCORE', 'CONCESSION_COUNT', 'CONCESSION_PKG')
+  3   ORDER BY object_name, object_type;
+
+OBJECT_NAME                                                                                                                      OBJECT_TYPE             STATUS 
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------
+COMPLETENESS_SCORE                                                                                                               FUNCTION                VALID  
+CONCESSION_COUNT                                                                                                                 FUNCTION                VALID  
+CONCESSION_PKG                                                                                                                   PACKAGE                 VALID  
+CONCESSION_PKG                                                                                                                   PACKAGE BODY            VALID  
+EIA_COMPLETE                                                                                                                     FUNCTION                VALID  
+
+SQL> SELECT name, type, line, text FROM user_errors ORDER BY name, sequence;
+no rows selected
+SQL> SPOOL OFF

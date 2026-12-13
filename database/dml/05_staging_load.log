@@ -1,0 +1,43 @@
+SQL> CREATE TABLE stg_mining (
+  2    map_id VARCHAR2(500),
+  3    min_name VARCHAR2(500),
+  4    in_country VARCHAR2(500),
+  5    com_web VARCHAR2(500),
+  6    con_date VARCHAR2(500),
+  7    issu_minis VARCHAR2(500),
+  8    con_size_h VARCHAR2(500),
+  9    duration VARCHAR2(500),
+ 10    inv_intent VARCHAR2(500),
+ 11    commodity VARCHAR2(500),
+ 12    min_status VARCHAR2(500),
+ 13    imp_status VARCHAR2(500),
+ 14    eia_date VARCHAR2(500),
+ 15    eia_status VARCHAR2(500),
+ 16    area_name VARCHAR2(500),
+ 17    province VARCHAR2(500),
+ 18    district VARCHAR2(500),
+ 19    commune VARCHAR2(500),
+ 20    data_class VARCHAR2(500),
+ 21    reference VARCHAR2(500),
+ 22    last_updat VARCHAR2(500),
+ 23    cap_inv VARCHAR2(500)
+ 24  ) TABLESPACE &proj._data;
+CREATE TABLE stg_mining (
+             *
+ERROR at line 1:
+ORA-00955: name is already used by an existing object 
+
+
+SQL> 
+SQL> -- Load data/staging/mining_staging.csv with SQL*Loader (run in a Windows or Linux terminal, not SQL*Plus):
+SQL> --   sqlldr userid=<your_admin_user>/<your_password>@localhost:1521/<your_pdb_name> control=mining_staging.ctl log=mining_staging.log
+SQL> -- or use SQL Developer: right-click the table STG_MINING > Import Data > choose the CSV, header row yes.
+SQL> 
+SQL> -- Check after loading: the file has 307 data rows.
+SQL> SELECT COUNT(*) AS staging_rows FROM stg_mining;
+
+STAGING_ROWS                                                                    
+------------                                                                    
+           0                                                                    
+
+SQL> SPOOL OFF

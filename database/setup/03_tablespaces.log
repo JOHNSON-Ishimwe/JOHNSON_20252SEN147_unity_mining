@@ -1,0 +1,69 @@
+SQL> ALTER SESSION SET CONTAINER = &pdb;
+old   1: ALTER SESSION SET CONTAINER = &pdb
+new   1: ALTER SESSION SET CONTAINER = b_20252SEN147_johnson_con_db
+
+Session altered.
+
+SQL> 
+SQL> -- Find the folder that holds this PDB's files and paste it below (no trailing slash).
+SQL> SELECT file_name FROM dba_data_files WHERE tablespace_name = 'SYSTEM';
+
+FILE_NAME                                                                       
+--------------------------------------------------------------------------------
+C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\SYSTEM01.DBF      
+
+SQL> DEFINE datadir = 'C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB'
+SQL> 
+SQL> CREATE TABLESPACE &proj._data
+  2    DATAFILE '&datadir\&proj._data01.dbf' SIZE 100M
+  3    AUTOEXTEND ON NEXT 10M MAXSIZE 1G;
+old   1: CREATE TABLESPACE &proj._data
+new   1: CREATE TABLESPACE con_data
+old   2:   DATAFILE '&datadir\&proj._data01.dbf' SIZE 100M
+new   2:   DATAFILE 'C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\con_data01.dbf' SIZE 100M
+
+Tablespace created.
+
+SQL> 
+SQL> CREATE TABLESPACE &proj._idx
+  2    DATAFILE '&datadir\&proj._idx01.dbf' SIZE 50M
+  3    AUTOEXTEND ON NEXT 10M MAXSIZE 500M;
+old   1: CREATE TABLESPACE &proj._idx
+new   1: CREATE TABLESPACE con_idx
+old   2:   DATAFILE '&datadir\&proj._idx01.dbf' SIZE 50M
+new   2:   DATAFILE 'C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\con_idx01.dbf' SIZE 50M
+
+Tablespace created.
+
+SQL> 
+SQL> CREATE TEMPORARY TABLESPACE &proj._temp
+  2    TEMPFILE '&datadir\&proj._temp01.dbf' SIZE 50M
+  3    AUTOEXTEND ON NEXT 10M MAXSIZE 500M;
+old   1: CREATE TEMPORARY TABLESPACE &proj._temp
+new   1: CREATE TEMPORARY TABLESPACE con_temp
+old   2:   TEMPFILE '&datadir\&proj._temp01.dbf' SIZE 50M
+new   2:   TEMPFILE 'C:\USERS\HP\DESKTOP\ORADATA\ORCL\B_20252SEN147_JOHNSON_CON_DB\con_temp01.dbf' SIZE 50M
+
+Tablespace created.
+
+SQL> 
+SQL> -- Make them the admin user's defaults, with unlimited quota on data and index.
+SQL> ALTER USER &fname._admin
+  2    DEFAULT TABLESPACE &proj._data
+  3    TEMPORARY TABLESPACE &proj._temp
+  4    QUOTA UNLIMITED ON &proj._data
+  5    QUOTA UNLIMITED ON &proj._idx;
+old   1: ALTER USER &fname._admin
+new   1: ALTER USER johnson_admin
+old   2:   DEFAULT TABLESPACE &proj._data
+new   2:   DEFAULT TABLESPACE con_data
+old   3:   TEMPORARY TABLESPACE &proj._temp
+new   3:   TEMPORARY TABLESPACE con_temp
+old   4:   QUOTA UNLIMITED ON &proj._data
+new   4:   QUOTA UNLIMITED ON con_data
+old   5:   QUOTA UNLIMITED ON &proj._idx
+new   5:   QUOTA UNLIMITED ON con_idx
+
+User altered.
+
+SQL> SPOOL OFF

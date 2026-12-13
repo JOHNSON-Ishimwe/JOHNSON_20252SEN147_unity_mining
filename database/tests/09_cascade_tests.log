@@ -1,0 +1,74 @@
+SQL> 
+SQL> -- 1. ON DELETE CASCADE: deleting a concession deletes its link rows.
+SQL> DECLARE
+  2    v_dc NUMBER; v_cm NUMBER; v_before NUMBER; v_after NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    SELECT MIN(commodity_id) INTO v_cm FROM commodity;
+  6    INSERT INTO concession (concession_id, data_class_id) VALUES (900002, v_dc);
+  7    INSERT INTO concession_commodity (concession_id, commodity_id) VALUES (900002, v_cm);
+  8    SELECT COUNT(*) INTO v_before FROM concession_commodity WHERE concession_id = 900002;
+  9    DELETE FROM concession WHERE concession_id = 900002;
+ 10    SELECT COUNT(*) INTO v_after FROM concession_commodity WHERE concession_id = 900002;
+ 11    DBMS_OUTPUT.PUT_LINE('CASCADE: link rows before delete = ' || v_before || ', after = ' || v_after);
+ 12    ROLLBACK;
+ 13  END;
+ 14  /
+CASCADE: link rows before delete = 1, after = 0                                                                                                                                                         
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 2. ON DELETE SET NULL: deleting a province keeps its districts but empties their province_id.
+SQL> DECLARE
+  2    v_p NUMBER; v_d NUMBER; v_after NUMBER;
+  3  BEGIN
+  4    INSERT INTO province (province_name) VALUES ('TEST PROVINCE') RETURNING province_id INTO v_p;
+  5    INSERT INTO district (district_name, province_id) VALUES ('TEST DISTRICT', v_p) RETURNING district_id INTO v_d;
+  6    DELETE FROM province WHERE province_id = v_p;
+  7    SELECT province_id INTO v_after FROM district WHERE district_id = v_d;
+  8    DBMS_OUTPUT.PUT_LINE('SET NULL: district ' || v_d || ' now has province_id = ' || NVL(TO_CHAR(v_after), 'NULL'));
+  9    ROLLBACK;
+ 10  END;
+ 11  /
+SET NULL: district 93 now has province_id = NULL                                                                                                                                                        
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 3. NO ACTION: a data class or company in use cannot be deleted.
+SQL> DECLARE
+  2    v NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v FROM concession;
+  5    DELETE FROM data_class WHERE data_class_id = v;
+  6    DBMS_OUTPUT.PUT_LINE('NO ACTION (data class): UNEXPECTEDLY DELETED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('NO ACTION (data class): delete rejected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+NO ACTION (data class): delete rejected -> ORA-02292: integrity constraint (JOHNSON_ADMIN.FK_CONCESSION_DATA_CLASS) violated - child record found                                                       
+
+PL/SQL procedure successfully completed.
+
+SQL> DECLARE
+  2    v NUMBER;
+  3  BEGIN
+  4    SELECT MIN(company_id) INTO v FROM concession;
+  5    DELETE FROM company WHERE company_id = v;
+  6    DBMS_OUTPUT.PUT_LINE('NO ACTION (company): UNEXPECTEDLY DELETED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('NO ACTION (company): delete rejected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+NO ACTION (company): delete rejected -> ORA-02292: integrity constraint (JOHNSON_ADMIN.FK_CONCESSION_COMPANY) violated - child record found                                                             
+
+PL/SQL procedure successfully completed.
+
+SQL> SPOOL OFF

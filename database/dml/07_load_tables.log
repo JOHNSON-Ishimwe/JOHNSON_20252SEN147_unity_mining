@@ -1,0 +1,200 @@
+SQL> 
+SQL> -- 1 Lookups
+SQL> INSERT INTO country (country_name) SELECT DISTINCT in_country FROM stg_mining WHERE in_country IS NOT NULL;
+
+21 rows created.
+
+SQL> INSERT INTO data_class (class_name) SELECT DISTINCT data_class FROM stg_mining WHERE data_class IS NOT NULL;
+
+4 rows created.
+
+SQL> INSERT INTO commodity (commodity_name)
+  2  SELECT DISTINCT UPPER(SUBSTR(part, 1, 1)) || LOWER(SUBSTR(part, 2)) FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.commodity, '[^;]+', 1, n.lvl)) AS part
+  3  	       FROM stg_mining s
+  4  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.commodity, ';') + 1
+  5  	      WHERE s.commodity IS NOT NULL) WHERE part IS NOT NULL;
+
+29 rows created.
+
+SQL> INSERT INTO source_document (file_name) SELECT DISTINCT part FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.reference, '[^;]+', 1, n.lvl)) AS part
+  2  	       FROM stg_mining s
+  3  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.reference, ';') + 1
+  4  	      WHERE s.reference IS NOT NULL) WHERE part IS NOT NULL;
+
+211 rows created.
+
+SQL> 
+SQL> -- 2 Provinces, then districts and communes.
+SQL> -- The source does not say which commune belongs to which district, so the parent is filled only when the
+SQL> -- row has a single province (or district) and left NULL otherwise.
+SQL> INSERT INTO province (province_name) SELECT DISTINCT part FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.province, '[^;]+', 1, n.lvl)) AS part
+  2  	       FROM stg_mining s
+  3  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.province, ';') + 1
+  4  	      WHERE s.province IS NOT NULL) WHERE part IS NOT NULL;
+
+23 rows created.
+
+SQL> 
+SQL> INSERT INTO district (district_name, province_id)
+  2  SELECT DISTINCT TRIM(s.district), p.province_id
+  3    FROM stg_mining s JOIN province p ON p.province_name = TRIM(s.province)
+  4   WHERE s.district IS NOT NULL AND s.district NOT LIKE '%;%' AND s.province NOT LIKE '%;%';
+
+68 rows created.
+
+SQL> INSERT INTO district (district_name)
+  2  SELECT DISTINCT part FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.district, '[^;]+', 1, n.lvl)) AS part
+  3  	       FROM stg_mining s
+  4  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.district, ';') + 1
+  5  	      WHERE s.district IS NOT NULL) WHERE part IS NOT NULL
+  6  	AND part NOT IN (SELECT district_name FROM district);
+
+23 rows created.
+
+SQL> 
+SQL> INSERT INTO commune (commune_name, district_id)
+  2  SELECT DISTINCT TRIM(s.commune), d.district_id
+  3    FROM stg_mining s JOIN district d ON d.district_name = TRIM(s.district)
+  4   WHERE s.commune IS NOT NULL AND s.commune NOT LIKE '%;%' AND s.district NOT LIKE '%;%'
+  5  	AND (SELECT COUNT(*) FROM district d2 WHERE d2.district_name = d.district_name) = 1;
+
+32 rows created.
+
+SQL> INSERT INTO commune (commune_name)
+  2  SELECT DISTINCT part FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.commune, '[^;]+', 1, n.lvl)) AS part
+  3  	       FROM stg_mining s
+  4  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.commune, ';') + 1
+  5  	      WHERE s.commune IS NOT NULL) WHERE part IS NOT NULL
+  6  	AND part NOT IN (SELECT commune_name FROM commune);
+
+100 rows created.
+
+SQL> 
+SQL> -- 3 Companies (the concession name is used as the company name, see the field mapping decision)
+SQL> INSERT INTO company (company_name, country_id, website)
+  2  SELECT s.min_name, MIN(ct.country_id), MIN(s.com_web)
+  3    FROM stg_mining s LEFT JOIN country ct ON ct.country_name = s.in_country
+  4   WHERE s.min_name IS NOT NULL GROUP BY s.min_name;
+
+236 rows created.
+
+SQL> 
+SQL> -- 4 Concessions: text converted to DATE and NUMBER; a value that cannot convert becomes NULL, not an error.
+SQL> INSERT INTO concession (concession_id, concession_name, company_id, data_class_id, contract_date, duration_years,
+  2  			     size_hectares, investment_intent, mining_status, implementation_status, eia_date,
+  3  			     eia_status, area_name, issuing_ministry, capital_invested, last_updated)
+  4  SELECT TO_NUMBER(s.map_id), s.min_name, co.company_id, dc.data_class_id,
+  5  	    COALESCE(TO_DATE(s.con_date DEFAULT NULL ON CONVERSION ERROR, 'MM/DD/YYYY'),
+  6  		     TO_DATE(s.con_date DEFAULT NULL ON CONVERSION ERROR, 'DD Month YYYY', 'NLS_DATE_LANGUAGE=ENGLISH')),
+  7  	    -- A bare number is read as years (assumption, say so in your report).
+  8  	    CASE WHEN REGEXP_LIKE(s.duration, '^[0-9]+(\.[0-9]+)?$') THEN TO_NUMBER(s.duration)
+  9  		 WHEN REGEXP_LIKE(s.duration, '^[0-9]+ years?$', 'i') THEN TO_NUMBER(REGEXP_SUBSTR(s.duration, '[0-9]+'))
+ 10  		 WHEN REGEXP_LIKE(s.duration, '^[0-9]+ months?$', 'i') THEN ROUND(TO_NUMBER(REGEXP_SUBSTR(s.duration, '[0-9]+')) / 12, 2)
+ 11  	    END,
+ 12  	    TO_NUMBER(s.con_size_h DEFAULT NULL ON CONVERSION ERROR), s.inv_intent, s.min_status, s.imp_status,
+ 13  	    TO_DATE(s.eia_date DEFAULT NULL ON CONVERSION ERROR, 'MM/DD/YYYY'),
+ 14  	    s.eia_status, s.area_name, s.issu_minis,
+ 15  	    TO_NUMBER(s.cap_inv DEFAULT NULL ON CONVERSION ERROR),
+ 16  	    TO_DATE(s.last_updat DEFAULT NULL ON CONVERSION ERROR, 'MM/DD/YYYY')
+ 17    FROM stg_mining s
+ 18    LEFT JOIN company co    ON co.company_name = s.min_name
+ 19    JOIN data_class dc      ON dc.class_name = s.data_class;
+
+306 rows created.
+
+SQL> 
+SQL> -- 5 Junction tables
+SQL> INSERT INTO concession_commodity (concession_id, commodity_id)
+  2  SELECT DISTINCT TO_NUMBER(x.map_id), cm.commodity_id
+  3    FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.commodity, '[^;]+', 1, n.lvl)) AS part
+  4  	       FROM stg_mining s
+  5  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.commodity, ';') + 1
+  6  	      WHERE s.commodity IS NOT NULL) x
+  7    JOIN commodity cm ON cm.commodity_name = UPPER(SUBSTR(x.part, 1, 1)) || LOWER(SUBSTR(x.part, 2))
+  8   WHERE x.part IS NOT NULL AND TO_NUMBER(x.map_id) IN (SELECT concession_id FROM concession);
+
+252 rows created.
+
+SQL> 
+SQL> INSERT INTO concession_source (concession_id, source_id)
+  2  SELECT DISTINCT TO_NUMBER(x.map_id), sd.source_id
+  3    FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.reference, '[^;]+', 1, n.lvl)) AS part
+  4  	       FROM stg_mining s
+  5  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.reference, ';') + 1
+  6  	      WHERE s.reference IS NOT NULL) x JOIN source_document sd ON sd.file_name = x.part
+  7   WHERE x.part IS NOT NULL AND TO_NUMBER(x.map_id) IN (SELECT concession_id FROM concession);
+
+623 rows created.
+
+SQL> 
+SQL> INSERT INTO concession_province (concession_id, province_id)
+  2  SELECT DISTINCT TO_NUMBER(x.map_id), p.province_id
+  3    FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.province, '[^;]+', 1, n.lvl)) AS part
+  4  	       FROM stg_mining s
+  5  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.province, ';') + 1
+  6  	      WHERE s.province IS NOT NULL) x JOIN province p ON p.province_name = x.part
+  7   WHERE x.part IS NOT NULL AND TO_NUMBER(x.map_id) IN (SELECT concession_id FROM concession);
+
+334 rows created.
+
+SQL> 
+SQL> -- Districts: when a name exists under several provinces, prefer the one in the concession's own province.
+SQL> INSERT INTO concession_district (concession_id, district_id)
+  2  SELECT DISTINCT TO_NUMBER(x.map_id),
+  3  	    (SELECT d.district_id FROM district d WHERE d.district_name = x.part
+  4  	      ORDER BY CASE WHEN d.province_id IN (SELECT cp.province_id FROM concession_province cp
+  5  						    WHERE cp.concession_id = TO_NUMBER(x.map_id)) THEN 0 ELSE 1 END, d.district_id
+  6  	      FETCH FIRST 1 ROW ONLY)
+  7    FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.district, '[^;]+', 1, n.lvl)) AS part
+  8  	       FROM stg_mining s
+  9  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.district, ';') + 1
+ 10  	      WHERE s.district IS NOT NULL) x
+ 11   WHERE x.part IS NOT NULL AND TO_NUMBER(x.map_id) IN (SELECT concession_id FROM concession);
+
+341 rows created.
+
+SQL> 
+SQL> INSERT INTO concession_commune (concession_id, commune_id)
+  2  SELECT DISTINCT TO_NUMBER(x.map_id),
+  3  	    (SELECT m.commune_id FROM commune m WHERE m.commune_name = x.part
+  4  	      ORDER BY CASE WHEN m.district_id IN (SELECT cd.district_id FROM concession_district cd
+  5  						    WHERE cd.concession_id = TO_NUMBER(x.map_id)) THEN 0 ELSE 1 END, m.commune_id
+  6  	      FETCH FIRST 1 ROW ONLY)
+  7    FROM (SELECT s.map_id, TRIM(REGEXP_SUBSTR(s.commune, '[^;]+', 1, n.lvl)) AS part
+  8  	       FROM stg_mining s
+  9  	       JOIN (SELECT LEVEL AS lvl FROM dual CONNECT BY LEVEL <= 30) n ON n.lvl <= REGEXP_COUNT(s.commune, ';') + 1
+ 10  	      WHERE s.commune IS NOT NULL) x
+ 11   WHERE x.part IS NOT NULL AND TO_NUMBER(x.map_id) IN (SELECT concession_id FROM concession);
+
+210 rows created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> -- Row counts per table (keep as evidence)
+SQL> SELECT 'stg_mining' AS table_name, COUNT(*) AS row_count FROM stg_mining
+  2  UNION ALL SELECT 'concession', COUNT(*) FROM concession
+  3  UNION ALL SELECT 'company', COUNT(*) FROM company
+  4  UNION ALL SELECT 'province', COUNT(*) FROM province
+  5  UNION ALL SELECT 'district', COUNT(*) FROM district
+  6  UNION ALL SELECT 'commune', COUNT(*) FROM commune
+  7  UNION ALL SELECT 'commodity', COUNT(*) FROM commodity
+  8  UNION ALL SELECT 'concession_commodity', COUNT(*) FROM concession_commodity;
+
+TABLE_NAME            ROW_COUNT                                                 
+-------------------- ----------                                                 
+stg_mining                  306                                                 
+concession                  306                                                 
+company                     236                                                 
+province                     23                                                 
+district                     91                                                 
+commune                     132                                                 
+commodity                    29                                                 
+concession_commodity        252                                                 
+
+8 rows selected.
+
+SQL> SPOOL OFF

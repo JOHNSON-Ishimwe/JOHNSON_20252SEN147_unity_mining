@@ -1,0 +1,40 @@
+SQL> 
+SQL> -- 1. Reporting view: joins four tables into one readable result.
+SQL> CREATE OR REPLACE VIEW vw_concession_report AS
+  2  SELECT c.concession_id, c.concession_name, co.company_name, ct.country_name AS investor_country,
+  3  	    dc.class_name AS data_class, c.contract_date, c.size_hectares, c.eia_status, c.registry_status
+  4    FROM concession c
+  5    LEFT JOIN company co    ON co.company_id = c.company_id
+  6    LEFT JOIN country ct    ON ct.country_id = co.country_id
+  7    JOIN data_class dc      ON dc.data_class_id = c.data_class_id;
+
+View created.
+
+SQL> 
+SQL> -- 2. Summary view: GROUP BY province.
+SQL> CREATE OR REPLACE VIEW vw_province_summary AS
+  2  SELECT p.province_name, COUNT(*) AS concession_count, SUM(c.size_hectares) AS total_hectares
+  3    FROM province p
+  4    JOIN concession_province cp ON cp.province_id = p.province_id
+  5    JOIN concession c	   ON c.concession_id = cp.concession_id
+  6   GROUP BY p.province_name;
+
+View created.
+
+SQL> 
+SQL> -- 3. Protected view: WITH READ ONLY so nobody can change concessions through it.
+SQL> -- I chose READ ONLY because it is a monitoring list and should never be edited.
+SQL> CREATE OR REPLACE VIEW vw_eia_pending AS
+  2  SELECT concession_id, concession_name, registry_status, eia_status
+  3    FROM concession
+  4   WHERE eia_status IS NULL AND registry_status <> 'ARCHIVED'
+  5  WITH READ ONLY;
+
+View created.
+
+SQL> 
+SQL> -- Query each view (after the data is loaded) and keep the results:
+SQL> -- SELECT * FROM vw_concession_report;
+SQL> -- SELECT * FROM vw_province_summary ORDER BY concession_count DESC;
+SQL> -- SELECT * FROM vw_eia_pending;
+SQL> SPOOL OFF

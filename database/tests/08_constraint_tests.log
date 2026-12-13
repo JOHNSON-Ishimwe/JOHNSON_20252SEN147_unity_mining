@@ -1,0 +1,150 @@
+SQL> 
+SQL> -- PRIMARY KEY (duplicate concession_id)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id) VALUES ((SELECT MIN(concession_id) FROM concession), v_dc);
+  6    DBMS_OUTPUT.PUT_LINE('PRIMARY KEY (duplicate concession_id): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('PRIMARY KEY (duplicate concession_id): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+PRIMARY KEY (duplicate concession_id): rejected as expected -> ORA-00001: unique constraint (JOHNSON_ADMIN.PK_CONCESSION) violated                                                                      
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- UNIQUE (duplicate country name)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO country (country_name) SELECT MIN(country_name) FROM country;
+  6    DBMS_OUTPUT.PUT_LINE('UNIQUE (duplicate country name): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('UNIQUE (duplicate country name): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+UNIQUE (duplicate country name): rejected as expected -> ORA-00001: unique constraint (JOHNSON_ADMIN.UQ_COUNTRY_COUNTRY_NAME) violated                                                                  
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- FOREIGN KEY (data class that does not exist)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id) VALUES (900001, -1);
+  6    DBMS_OUTPUT.PUT_LINE('FOREIGN KEY (data class that does not exist): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('FOREIGN KEY (data class that does not exist): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+FOREIGN KEY (data class that does not exist): rejected as expected -> ORA-02291: integrity constraint (JOHNSON_ADMIN.FK_CONCESSION_DATA_CLASS) violated - parent key not found                          
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- NOT NULL (missing data class)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id) VALUES (900001, NULL);
+  6    DBMS_OUTPUT.PUT_LINE('NOT NULL (missing data class): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('NOT NULL (missing data class): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+NOT NULL (missing data class): rejected as expected -> ORA-01400: cannot insert NULL into ("JOHNSON_ADMIN"."CONCESSION"."DATA_CLASS_ID")                                                                
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- CHECK size_hectares (negative size)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id, size_hectares) VALUES (900001, v_dc, -5);
+  6    DBMS_OUTPUT.PUT_LINE('CHECK size_hectares (negative size): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('CHECK size_hectares (negative size): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+CHECK size_hectares (negative size): rejected as expected -> ORA-02290: check constraint (JOHNSON_ADMIN.CK_CONCESSION_SIZE_HECTARES) violated                                                           
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- CHECK duration_years (zero)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id, duration_years) VALUES (900001, v_dc, 0);
+  6    DBMS_OUTPUT.PUT_LINE('CHECK duration_years (zero): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('CHECK duration_years (zero): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+CHECK duration_years (zero): rejected as expected -> ORA-02290: check constraint (JOHNSON_ADMIN.CK_CONCESSION_DURATION_YEARS) violated                                                                  
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- CHECK registry_status (invalid value)
+SQL> DECLARE
+  2    v_dc NUMBER;
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id, registry_status) VALUES (900001, v_dc, 'XYZ');
+  6    DBMS_OUTPUT.PUT_LINE('CHECK registry_status (invalid value): UNEXPECTEDLY ACCEPTED');
+  7    ROLLBACK;
+  8  EXCEPTION
+  9    WHEN OTHERS THEN
+ 10  	 DBMS_OUTPUT.PUT_LINE('CHECK registry_status (invalid value): rejected as expected -> ' || SQLERRM);
+ 11  	 ROLLBACK;
+ 12  END;
+ 13  /
+CHECK registry_status (invalid value): rejected as expected -> ORA-02290: check constraint (JOHNSON_ADMIN.CK_CONCESSION_REGISTRY_STATUS) violated                                                       
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- DEFAULT: an insert without status columns gets DRAFT and REAL. This one is meant to succeed.
+SQL> DECLARE
+  2    v_dc NUMBER; v_status VARCHAR2(20); v_origin VARCHAR2(10);
+  3  BEGIN
+  4    SELECT MIN(data_class_id) INTO v_dc FROM data_class;
+  5    INSERT INTO concession (concession_id, data_class_id) VALUES (900003, v_dc);
+  6    SELECT registry_status, data_origin INTO v_status, v_origin FROM concession WHERE concession_id = 900003;
+  7    DBMS_OUTPUT.PUT_LINE('DEFAULT test: registry_status = ' || v_status || ', data_origin = ' || v_origin);
+  8    ROLLBACK;
+  9  END;
+ 10  /
+DEFAULT test: registry_status = DRAFT, data_origin = REAL                                                                                                                                               
+
+PL/SQL procedure successfully completed.
+
+SQL> SPOOL OFF

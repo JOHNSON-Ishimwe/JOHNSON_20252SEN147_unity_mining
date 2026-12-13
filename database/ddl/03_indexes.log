@@ -1,0 +1,65 @@
+SQL> 
+SQL> -- Foreign key columns
+SQL> CREATE INDEX idx_district_province_id ON district (province_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_commune_district_id ON commune (district_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_company_country_id ON company (country_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_company_id ON concession (company_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_data_class_id ON concession (data_class_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_commodity_commodity_id ON concession_commodity (commodity_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_province_province_id ON concession_province (province_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_district_district_id ON concession_district (district_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_commune_commune_id ON concession_commune (commune_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> CREATE INDEX idx_concession_source_source_id ON concession_source (source_id) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> 
+SQL> -- Composite index: the EIA check filters on both columns together
+SQL> CREATE INDEX idx_concession_status_eia ON concession (registry_status, eia_status) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> -- Date searches
+SQL> CREATE INDEX idx_concession_contract_date ON concession (contract_date) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> -- Function-based index: case-insensitive company search
+SQL> CREATE INDEX idx_company_upper_name ON company (UPPER(company_name)) TABLESPACE &proj._idx;
+
+Index created.
+
+SQL> 
+SQL> -- Execution plan before and after (run after the data is loaded in Task 9).
+SQL> -- 1. Run this, then drop the index and run it again to compare:
+SQL> --    EXPLAIN PLAN FOR SELECT * FROM company WHERE UPPER(company_name) = 'CHEA RAVY CO., LTD.';
+SQL> --    SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+SQL> --    DROP INDEX idx_company_upper_name;	-- then repeat the two lines above and recreate it
+SQL> SPOOL OFF

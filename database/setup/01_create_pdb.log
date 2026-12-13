@@ -1,0 +1,58 @@
+SQL> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+CDB$ROOT                                                                                                                                                                                                
+SQL> 
+SQL> -- Step 1: look at where the seed database files live.
+SQL> -- Copy the folder word exactly as shown (for example PDBSEED) into seedpat.
+SQL> SELECT name FROM v$datafile
+  2   WHERE con_id = (SELECT con_id FROM v$pdbs WHERE name = 'PDB$SEED');
+
+NAME                                                                                                                                                                                                    
+----------------------------------------                                                                                                                                                                
+C:\USERS\HP\DESKTOP\ORADATA\ORCL\PDBSEED                                                                                                                                                                
+\SYSTEM01.DBF                                                                                                                                                                                           
+                                                                                                                                                                                                        
+C:\USERS\HP\DESKTOP\ORADATA\ORCL\PDBSEED                                                                                                                                                                
+\SYSAUX01.DBF                                                                                                                                                                                           
+                                                                                                                                                                                                        
+C:\USERS\HP\DESKTOP\ORADATA\ORCL\PDBSEED                                                                                                                                                                
+\UNDOTBS01.DBF                                                                                                                                                                                          
+                                                                                                                                                                                                        
+
+SQL> 
+SQL> -- change the case to match the output above
+SQL> DEFINE seedpat = 'PDBSEED'
+SQL> 
+SQL> SET VERIFY OFF
+SQL> ACCEPT pdbpw CHAR PROMPT 'Choose a password for the PDB creation user pdb_adm: ' HIDE
+Choose a password for the PDB creation user pdb_adm: 
+SQL> -- Step 2: create the PDB from the seed. pdb_adm is only the creation admin.
+SQL> CREATE PLUGGABLE DATABASE &pdb
+  2    ADMIN USER pdb_adm IDENTIFIED BY "&pdbpw"
+  3    FILE_NAME_CONVERT = ('&seedpat', '&pdb');
+
+Pluggable database created.
+
+SQL> 
+SQL> -- Step 3: open it and save its state so it opens after a restart.
+SQL> ALTER PLUGGABLE DATABASE &pdb OPEN;
+
+Pluggable database altered.
+
+SQL> ALTER PLUGGABLE DATABASE &pdb SAVE STATE;
+
+Pluggable database altered.
+
+SQL> 
+SQL> SHOW PDBS
+
+    CON_ID CON_NAME                       OPEN MODE  RESTRICTED                                                                                                                                         
+---------- ------------------------------ ---------- ----------                                                                                                                                         
+         2 PDB$SEED                       READ ONLY  NO                                                                                                                                                 
+         3 ORCLPDB                        READ WRITE NO                                                                                                                                                 
+         5 COMPANY                        READ WRITE NO                                                                                                                                                 
+         6 IS_PDB_20252SEN147             READ WRITE NO                                                                                                                                                 
+         7 B_20252SEN147_JOHNSON_CON_DB   READ WRITE NO                                                                                                                                                 
+SQL> SPOOL OFF

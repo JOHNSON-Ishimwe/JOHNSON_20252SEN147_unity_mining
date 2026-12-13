@@ -1,0 +1,71 @@
+
+SQL*Loader: Release 21.0.0.0.0 - Production on Sat Dec 12 15:22:47 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Control File:   mining_staging.ctl
+Data File:      ../../data/staging/mining_staging.csv
+  Bad File:     mining_staging.bad
+  Discard File:  none specified
+ 
+ (Allow all discards)
+
+Number to load: ALL
+Number to skip: 1
+Errors allowed: 50
+Bind array:     250 rows, maximum of 1048576 bytes
+Continuation:    none specified
+Path used:      Conventional
+
+Table STG_MINING, loaded from every logical record.
+Insert option in effect for this table: APPEND
+TRAILING NULLCOLS option in effect
+
+   Column Name                  Position   Len  Term Encl Datatype
+------------------------------ ---------- ----- ---- ---- ---------------------
+MAP_ID                              FIRST   500   ,  O(") CHARACTER            
+MIN_NAME                             NEXT   500   ,  O(") CHARACTER            
+IN_COUNTRY                           NEXT   500   ,  O(") CHARACTER            
+COM_WEB                              NEXT   500   ,  O(") CHARACTER            
+CON_DATE                             NEXT   500   ,  O(") CHARACTER            
+ISSU_MINIS                           NEXT   500   ,  O(") CHARACTER            
+CON_SIZE_H                           NEXT   500   ,  O(") CHARACTER            
+DURATION                             NEXT   500   ,  O(") CHARACTER            
+INV_INTENT                           NEXT   500   ,  O(") CHARACTER            
+COMMODITY                            NEXT   500   ,  O(") CHARACTER            
+MIN_STATUS                           NEXT   500   ,  O(") CHARACTER            
+IMP_STATUS                           NEXT   500   ,  O(") CHARACTER            
+EIA_DATE                             NEXT   500   ,  O(") CHARACTER            
+EIA_STATUS                           NEXT   500   ,  O(") CHARACTER            
+AREA_NAME                            NEXT   500   ,  O(") CHARACTER            
+PROVINCE                             NEXT   500   ,  O(") CHARACTER            
+DISTRICT                             NEXT   500   ,  O(") CHARACTER            
+COMMUNE                              NEXT   500   ,  O(") CHARACTER            
+DATA_CLASS                           NEXT   500   ,  O(") CHARACTER            
+REFERENCE                            NEXT   500   ,  O(") CHARACTER            
+LAST_UPDAT                           NEXT   500   ,  O(") CHARACTER            
+CAP_INV                              NEXT   500   ,  O(") CHARACTER            
+
+value used for ROWS parameter changed from 250 to 94
+
+Table STG_MINING:
+  307 Rows successfully loaded.
+  0 Rows not loaded due to data errors.
+  0 Rows not loaded because all WHEN clauses were failed.
+  0 Rows not loaded because all fields were null.
+
+
+Space allocated for bind array:                1038136 bytes(94 rows)
+Read   buffer bytes: 1048576
+
+Total logical records skipped:          1
+Total logical records read:           307
+Total logical records rejected:         0
+Total logical records discarded:        0
+
+Run began on Sat Dec 12 15:22:47 2026
+Run ended on Sat Dec 12 15:22:50 2026
+
+Elapsed time was:     00:00:03.14
+CPU time was:         00:00:00.14

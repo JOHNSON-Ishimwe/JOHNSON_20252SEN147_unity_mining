@@ -1,0 +1,68 @@
+SQL> SHOW CON_NAME
+
+CON_NAME                                                                        
+------------------------------                                                  
+CDB$ROOT                                                                        
+SQL> 
+SQL> -- Why archive logging cannot be set for one PDB (rewrite this in your own words):
+SQL> -- Archive logging copies filled redo log files. All containers in a CDB share
+SQL> -- one set of redo logs and control files, so archiving is decided once for the
+SQL> -- whole CDB. A PDB has no redo logs of its own to archive, and changing the mode
+SQL> -- needs SYSDBA and a restart of the entire CDB.
+SQL> 
+SQL> -- Step 1: show the current mode.
+SQL> SELECT log_mode FROM v$database;
+
+LOG_MODE                                                                        
+------------                                                                    
+NOARCHIVELOG                                                                    
+
+SQL> ARCHIVE LOG LIST
+Database log mode              No Archive Mode
+Automatic archival             Disabled
+Archive destination            C:\Users\hp\Desktop\homes\OraDB21Home1\RDBMS
+Oldest online log sequence     77
+Current log sequence           79
+SQL> 
+SQL> -- Step 2: enable ARCHIVELOG on your OWN PC only. Never run this on a shared lab server.
+SQL> -- I have not verified that your 21c edition allows it. If it fails, keep the error message as evidence.
+SQL> SHUTDOWN IMMEDIATE
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+SQL> STARTUP MOUNT
+ORACLE instance started.
+
+Total System Global Area 5117048800 bytes                                       
+Fixed Size                  9865184 bytes                                       
+Variable Size            2130706432 bytes                                       
+Database Buffers         2969567232 bytes                                       
+Redo Buffers                6909952 bytes                                       
+Database mounted.
+SQL> ALTER DATABASE ARCHIVELOG;
+
+Database altered.
+
+SQL> ALTER DATABASE OPEN;
+
+Database altered.
+
+SQL> -- Your PDB reopens by itself because its state was saved in script 01.
+SQL> 
+SQL> -- Step 3: confirm.
+SQL> SELECT log_mode FROM v$database;
+
+LOG_MODE                                                                        
+------------                                                                    
+ARCHIVELOG                                                                      
+
+SQL> SHOW PDBS
+
+    CON_ID CON_NAME                       OPEN MODE  RESTRICTED                 
+---------- ------------------------------ ---------- ----------                 
+         2 PDB$SEED                       READ ONLY  NO                         
+         3 ORCLPDB                        READ WRITE NO                         
+         5 COMPANY                        READ WRITE NO                         
+         6 IS_PDB_20252SEN147             READ WRITE NO                         
+         7 B_20252SEN147_JOHNSON_CON_DB   READ WRITE NO                         
+SQL> SPOOL OFF

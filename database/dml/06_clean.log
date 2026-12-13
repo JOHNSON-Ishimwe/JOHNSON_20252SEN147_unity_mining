@@ -1,0 +1,143 @@
+SQL> 
+SQL> -- Step 1: trim spaces in every text column.
+SQL> BEGIN
+  2    FOR c IN (SELECT column_name FROM user_tab_columns WHERE table_name = 'STG_MINING') LOOP
+  3  	 EXECUTE IMMEDIATE 'UPDATE stg_mining SET ' || c.column_name || ' = TRIM(' || c.column_name ||
+  4  			   ') WHERE ' || c.column_name || ' <> TRIM(' || c.column_name || ')';
+  5  	 IF SQL%ROWCOUNT > 0 THEN DBMS_OUTPUT.PUT_LINE('Step 1 trimmed ' || c.column_name || ': ' || SQL%ROWCOUNT); END IF;
+  6    END LOOP;
+  7    COMMIT;
+  8  END;
+  9  /
+Step 1 trimmed COMMUNE: 1                                                       
+Step 1 trimmed COMMODITY: 1                                                     
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Step 2: placeholder text becomes NULL ("Not found", "Not yet available").
+SQL> BEGIN
+  2    FOR c IN (SELECT column_name FROM user_tab_columns WHERE table_name = 'STG_MINING' AND column_name <> 'MAP_ID') LOOP
+  3  	 EXECUTE IMMEDIATE 'UPDATE stg_mining SET ' || c.column_name || ' = NULL WHERE UPPER(' || c.column_name ||
+  4  			   ') IN (''NOT FOUND'', ''NOT YET AVAILABLE'')';
+  5  	 IF SQL%ROWCOUNT > 0 THEN DBMS_OUTPUT.PUT_LINE('Step 2 placeholders to NULL in ' || c.column_name || ': ' || SQL%ROWCOUNT); END IF;
+  6    END LOOP;
+  7    COMMIT;
+  8  END;
+  9  /
+Step 2 placeholders to NULL in EIA_DATE: 41                                     
+Step 2 placeholders to NULL in EIA_STATUS: 303                                  
+Step 2 placeholders to NULL in AREA_NAME: 144                                   
+Step 2 placeholders to NULL in DISTRICT: 36                                     
+Step 2 placeholders to NULL in COMMUNE: 201                                     
+Step 2 placeholders to NULL in INV_INTENT: 18                                   
+Step 2 placeholders to NULL in COMMODITY: 92                                    
+Step 2 placeholders to NULL in MIN_STATUS: 269                                  
+Step 2 placeholders to NULL in IMP_STATUS: 304                                  
+Step 2 placeholders to NULL in MIN_NAME: 20                                     
+Step 2 placeholders to NULL in IN_COUNTRY: 100                                  
+Step 2 placeholders to NULL in COM_WEB: 233                                     
+Step 2 placeholders to NULL in CON_DATE: 262                                    
+Step 2 placeholders to NULL in ISSU_MINIS: 301                                  
+Step 2 placeholders to NULL in CON_SIZE_H: 120                                  
+Step 2 placeholders to NULL in DURATION: 274                                    
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Step 3: merge spelling variants.
+SQL> DECLARE n NUMBER;
+  2  BEGIN
+  3    UPDATE stg_mining SET inv_intent = 'Concession for mining'
+  4  	WHERE LOWER(inv_intent) = 'concession for mining' AND inv_intent <> 'Concession for mining';
+  5    n := SQL%ROWCOUNT; DBMS_OUTPUT.PUT_LINE('Step 3 inv_intent spelling merged: ' || n);
+  6    UPDATE stg_mining SET commodity = REGEXP_REPLACE(commodity, '\s*;\s*', '; ')
+  7  	WHERE commodity LIKE '%;%' AND commodity <> REGEXP_REPLACE(commodity, '\s*;\s*', '; ');
+  8    n := SQL%ROWCOUNT; DBMS_OUTPUT.PUT_LINE('Step 3 commodity separators tidied: ' || n);
+  9    COMMIT;
+ 10  END;
+ 11  /
+Step 3 inv_intent spelling merged: 283                                          
+Step 3 commodity separators tidied: 0                                           
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Step 4: dates found in the issuing ministry column are not ministries, so they become NULL.
+SQL> -- Assumption: I do not treat them as contract dates. Change this only if you can justify it.
+SQL> DECLARE n NUMBER;
+  2  BEGIN
+  3    UPDATE stg_mining SET issu_minis = NULL WHERE REGEXP_LIKE(issu_minis, '^[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$');
+  4    n := SQL%ROWCOUNT; DBMS_OUTPUT.PUT_LINE('Step 4 date values removed from issu_minis: ' || n);
+  5    COMMIT;
+  6  END;
+  7  /
+Step 4 date values removed from issu_minis: 4                                   
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Step 5: exact duplicate rows (all columns equal except map_id). Look first, then delete.
+SQL> SELECT map_id, min_name, province, district FROM stg_mining s
+  2   WHERE EXISTS (SELECT 1 FROM stg_mining t WHERE t.map_id <> s.map_id
+  3  	AND DECODE(t.min_name,s.min_name,1,0)=1 AND DECODE(t.province,s.province,1,0)=1
+  4  	AND DECODE(t.district,s.district,1,0)=1 AND DECODE(t.commune,s.commune,1,0)=1
+  5  	AND DECODE(t.commodity,s.commodity,1,0)=1 AND DECODE(t.con_size_h,s.con_size_h,1,0)=1
+  6  	AND DECODE(t.reference,s.reference,1,0)=1 AND DECODE(t.data_class,s.data_class,1,0)=1)
+  7   ORDER BY min_name, TO_NUMBER(map_id);
+
+MAP_ID                                                                          
+--------------------------------------------------------------------------------
+MIN_NAME                                                                        
+--------------------------------------------------------------------------------
+PROVINCE                                                                        
+--------------------------------------------------------------------------------
+DISTRICT                                                                        
+--------------------------------------------------------------------------------
+411                                                                             
+                                                                                
+Mondulkiri                                                                      
+Pech Chreada                                                                    
+                                                                                
+
+MAP_ID                                                                          
+--------------------------------------------------------------------------------
+MIN_NAME                                                                        
+--------------------------------------------------------------------------------
+PROVINCE                                                                        
+--------------------------------------------------------------------------------
+DISTRICT                                                                        
+--------------------------------------------------------------------------------
+412                                                                             
+                                                                                
+Mondulkiri                                                                      
+Pech Chreada                                                                    
+                                                                                
+
+SQL> 
+SQL> -- Keep the lowest map_id of each duplicate group.
+SQL> DECLARE n NUMBER;
+  2  BEGIN
+  3    DELETE FROM stg_mining WHERE ROWID IN (
+  4  	 SELECT rid FROM (
+  5  	   SELECT ROWID AS rid,
+  6  		  ROW_NUMBER() OVER (PARTITION BY min_name, in_country, com_web, con_date, issu_minis, con_size_h,
+  7  				     duration, inv_intent, commodity, min_status, imp_status, eia_date, eia_status,
+  8  				     area_name, province, district, commune, data_class, reference, last_updat, cap_inv
+  9  				     ORDER BY TO_NUMBER(map_id)) AS rn
+ 10  	     FROM stg_mining) WHERE rn > 1);
+ 11    n := SQL%ROWCOUNT; DBMS_OUTPUT.PUT_LINE('Step 5 duplicate rows removed: ' || n);
+ 12    COMMIT;
+ 13  END;
+ 14  /
+Step 5 duplicate rows removed: 1                                                
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT COUNT(*) AS rows_after_cleaning FROM stg_mining;
+
+ROWS_AFTER_CLEANING                                                             
+-------------------                                                             
+                306                                                             
+
+SQL> SPOOL OFF

@@ -1,0 +1,34 @@
+SQL> ALTER SESSION SET CONTAINER = &pdb;
+
+Session altered.
+
+SQL> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+B_20252SEN147_JOHNSON_CON_DB                                                                                                                                                                            
+SQL> 
+SQL> -- The exam convention is password = first name (lab only). It is typed when asked and never saved in this file.
+SQL> SET VERIFY OFF
+SQL> ACCEPT dbpw CHAR PROMPT 'Password for &fname._admin: ' HIDE
+Password for johnson_admin: 
+SQL> CREATE USER &fname._admin IDENTIFIED BY "&dbpw";
+
+User created.
+
+SQL> GRANT DBA TO &fname._admin;
+
+Grant succeeded.
+
+SQL> 
+SQL> -- Prove the connection works. The PDB name is also its service name.
+SQL> CONNECT &fname._admin/&dbpw@localhost:1521/&pdb
+Connected.
+SQL> SHOW USER
+USER is "JOHNSON_ADMIN"
+SQL> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+B_20252SEN147_JOHNSON_CON_DB                                                                                                                                                                            
+SQL> SPOOL OFF
